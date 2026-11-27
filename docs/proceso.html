@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proceso de descubrimiento</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1d1d1b;--mut:#66665f;--card:#fff;--bd:#dddcd5;--a:#2a5bd7;--b:#1b6e3c;--c:#a15c00;--d:#7a3fb5;--e:#b3261e;--warn:#fff4e0;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--fg:#ecebe6;--mut:#a3a29b;--card:#1d1d1b;--bd:#37362f;--a:#9db8ff;--b:#8fd6a5;--c:#f0c070;--d:#d2b0f5;--e:#f2b8b5;--warn:#2a2418;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:1.35rem;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 14px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.82rem;color:var(--mut);margin-bottom:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:baseline}
+.phase{margin:26px 0 8px;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.loop{border:2px dashed var(--bd);border-radius:14px;padding:6px 12px 12px;margin:8px 0}
+.loop>.phase{margin-top:8px}
+.arrow{height:20px;position:relative}
+.arrow:before{content:"";position:absolute;left:50%;top:0;bottom:6px;width:2px;background:var(--bd);transform:translateX(-1px)}
+.arrow:after{content:"";position:absolute;left:50%;bottom:0;border:6px solid transparent;border-top-color:var(--bd);border-bottom:0;transform:translateX(-6px)}
+details{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--k,var(--a));border-radius:10px;padding:0 12px}
+summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:flex-start;padding:11px 0}
+summary::-webkit-details-marker{display:none}
+.n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--k,var(--a));color:#fff;font-weight:700;font-size:.82rem;display:grid;place-items:center;margin-top:1px}
+@media (prefers-color-scheme:dark){.n{color:#111}}
+.t{flex:1;font-weight:600}.t small{display:block;font-weight:400;color:var(--mut)}
+.tag{flex:none;font-size:.7rem;font-weight:700;border:1px solid var(--e);color:var(--e);border-radius:99px;padding:1px 8px;margin-top:3px}
+.body{padding:0 0 12px 36px;font-size:.9rem}
+.body p{margin:5px 0}
+code{font:.84em ui-monospace,Menlo,Consolas,monospace;background:var(--bd);padding:1px 5px;border-radius:4px}
+.weak{background:var(--warn);border-radius:8px;padding:7px 10px;margin-top:8px}
+.weak b{color:var(--e)}
+.idea{margin-top:6px}.idea b{color:var(--b)}
+.A{--k:var(--a)}.B{--k:var(--b)}.C{--k:var(--c)}.D{--k:var(--d)}.E{--k:var(--e)}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-top:10px}
+.panel h2{font-size:1rem;margin:0 0 6px}
+.panel ol{margin:6px 0 0 18px;padding:0}.panel li{margin:5px 0}
+svg{width:100%;height:auto;display:block}
+svg text{font:12px system-ui,sans-serif;fill:var(--fg)}
+.box{fill:var(--card);stroke:var(--bd);stroke-width:1.5}
+.lnk{stroke:var(--mut);stroke-width:2;fill:none}
+.cdp{stroke:var(--e);stroke-width:2;stroke-dasharray:6 4;fill:none}
+.lldp{stroke:var(--b);stroke-width:2.5;fill:none}
+.ok{stroke:var(--a);stroke-width:2;fill:none}
+button{border:1px solid var(--bd);background:none;color:var(--mut);border-radius:8px;padding:5px 12px;cursor:pointer;margin:8px 8px 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Proceso de descubrimiento de red</h1>
+<p class="sub">Qué hace <code>app.py</code> en cada paso, con la función del código que lo ejecuta. Toca un paso para ver el detalle, los puntos débiles conocidos y una idea de mejora.</p>
+<div class="legend"><span><i style="background:var(--a)"></i>Entrada</span><span><i style="background:var(--b)"></i>Leer el equipo</span><span><i style="background:var(--c)"></i>Depurar vecinos</span><span><i style="background:var(--d)"></i>Recorrer hijos</span><span><i style="background:var(--e)"></i>Cierre</span></div>
+<button id="open">Abrir todos</button><button id="close">Cerrar todos</button>
+
+<div class="phase">Fase 0 · Preparación (una sola vez)</div>
+<details class="A"><summary><span class="n">1</span><span class="t">Pedir credenciales<small><code>build_credentials()</code></small></span></summary><div class="body">
+<p>Usuario y password por teclado (sin eco), o <code>--creds-file</code>, o variables <code>NET_USER</code>/<code>NET_PASSWORD</code> si no hay terminal.</p></div></details>
+<div class="arrow"></div>
+<details class="A"><summary><span class="n">2</span><span class="t">Detectar el vendor del switch raíz<small><code>CredentialManager.detect()</code> o <code>--vendor</code></small></span></summary><div class="body">
+<p>Autodetecta con SSH (Netmiko) si Cisco, Huawei o Juniper, y elige el <b>driver</b> que sabrá qué comandos usar (<code>drivers/cisco.py</code>, <code>huawei.py</code>, <code>juniper.py</code>).</p></div></details>
+
+<div class="phase">Fase 1 · Explorar un switch (se repite por cada switch, de forma recursiva)</div>
+<div class="loop">
+<details class="B"><summary><span class="n">3</span><span class="t">Conectar por SSH<small><code>creds.connect()</code></small></span></summary><div class="body">
+<p>Prueba la credencial. Si el equipo la rechaza (<code>NetmikoAuthenticationException</code>) no se detiene: lo anota para la Fase 2.</p></div></details>
+<div class="arrow"></div>
+<details class="B"><summary><span class="n">4</span><span class="t">Leer datos del equipo<small><code>driver.get_device_info()</code></small></span></summary><div class="body">
+<p>Hostname, modelo, serial y versión. Cisco: <code>show version</code> (+ <code>show inventory</code>). Huawei: <code>display version</code>, <code>display device board</code>, <code>display device esn</code>. Juniper: <code>show version</code>, <code>show chassis hardware</code>.</p></div></details>
+<div class="arrow"></div>
+<details class="B"><summary><span class="n">5</span><span class="t">Elegir uplink (solo el switch raíz)<small><code>pick_uplinks()</code> / <code>--uplink</code></small></span></summary><div class="body">
+<p>El puerto de subida del raíz se excluye, para no recorrer la red hacia arriba. En los hijos, el puerto por el que se llegó se excluye automáticamente.</p></div></details>
+<div class="arrow"></div>
+<details class="B"><summary><span class="n">6</span><span class="t">Leer vecinos directos<small><code>driver.get_neighbors()</code></small></span><span class="tag">punto clave</span></summary><div class="body">
+<p><b>Cisco:</b> <code>show cdp neighbors detail</code> y además <code>show lldp neighbors detail</code> (de LLDP solo se agregan los que CDP no vio). <b>Huawei / Juniper:</b> solo LLDP. Se descartan teléfonos y plataformas excluidas.</p>
+<p>Cada vecino queda con: puerto local, puerto remoto, IP de gestión, tipo (switch/ap), vendor, <code>discovered_by</code> (<code>cdp</code>, <code>lldp</code> o <code>cdp+lldp</code>) y <code>location_confirmed</code> (<code>true</code> solo si LLDP lo vio directamente en ese puerto; un vecino visto solo por CDP queda en <code>false</code>: puede ser un reenvío).</p>
+<p>Para vecinos <code>switch</code> explorados por SSH se agrega <code>port_sfp_model</code> (modelo del SFP; <code>null</code> si el puerto es fijo, no se pudo leer o no se exploró), leídos en el propio switch hijo, en el puerto por el que se llegó a él.</p>
+<p>El SFP del lado origen (puerto del switch que descubre) se informa en el vecino como <code>interface_sfp_type</code> / <code>interface_sfp_model</code>, leído antes de cerrar la sesión SSH de ese switch (también el raíz).</p>
+<div class="weak"><b>Punto débil:</b> la jerarquía se decide aquí por «quién ve a quién». Un switch que no habla CDP (Juniper, Huawei) <b>reenvía</b> el CDP de los equipos que hay detrás, y el equipo de arriba los ve como si fueran vecinos directos. Si el equipo de arriba además no tiene LLDP activo (<code>lldp run</code> en Cisco), el switch intermedio ni siquiera aparece.</div>
+<div class="idea"><b>Idea:</b> validar cada vecino contra el otro extremo: el hijo debe verme a mí en el puerto por el que lo veo.</div></div></details>
+<div class="arrow"></div>
+<details class="C"><summary><span class="n">7</span><span class="t">Comparar CDP y LLDP, con prioridad a LLDP<small><code>compare_protocols()</code></small></span><span class="tag">revisar</span></summary><div class="body">
+<p>Agrupa los vecinos por puerto. Si en un puerto hay un vecino LLDP switch/AP y también vecinos CDP, el LLDP es el vecino directo (LLDP no se reenvía) y los CDP quedan detrás: se quitan de este nivel y aparecerán al explorar al vecino directo. Imprime una tabla de esos puertos (<code>[INFO] … se prioriza LLDP</code>).</p>
+<p><b>Si el vecino directo no se puede explorar</b> (por ejemplo, un Juniper que no anuncia su IP de gestión), los equipos que se veían detrás por CDP se cuelgan de él como relación <b>inferida</b> (<code>neighbors_source</code> en el JSON) y se exploran igual, porque ellos sí tienen IP.</p>
+<p>Si en Cisco <code>show lldp neighbors detail</code> indica que LLDP no está activo, lo avisa (<code>[WARN] … LLDP no está activo</code>).</p>
+<div class="weak"><b>Limitación:</b> no puede ayudar si el switch de arriba no ve al intermedio por LLDP (por ejemplo, sin <code>lldp run</code>), ni si el intermedio aparece en otro puerto (port-channel). Si hay dos vecinos LLDP en el mismo puerto no se sabe detrás de cuál está cada CDP y no se toca nada.</div>
+<div class="idea"><b>Idea:</b> comprobar desde el hijo: si S3 ve por LLDP a otro switch (S2) en su puerto de subida, S2 está entre S1 y S3, aunque S1 no lo vea.</div></div></details>
+<div class="arrow"></div>
+<details class="C"><summary><span class="n">8</span><span class="t">Filtrar<small>en <code>explore_switch()</code></small></span></summary><div class="body">
+<p>Quita: el puerto de subida o de llegada; equipos <b>ya visitados</b> (comparación por nombre corto, sin dominio); vecinos LLDP de tipo desconocido (servidores, etc.) salvo <code>--include-unknown</code>.</p>
+<div class="weak"><b>Punto débil:</b> «ya visitado» depende de que el hostname coincida entre CDP, LLDP y <code>show version</code>. Si difiere, el padre puede reaparecer como hijo.</div></div></details>
+<div class="arrow"></div>
+<details class="C"><summary><span class="n">9</span><span class="t">Unir enlaces repetidos (LACP)<small><code>dedupe_neighbors()</code></small></span></summary><div class="body">
+<p>El mismo equipo visto por varios puertos se muestra una vez, con <code>all_interfaces</code>.</p></div></details>
+<div class="arrow"></div>
+<details class="D"><summary><span class="n">10</span><span class="t">Recorrer cada vecino<small><code>explore_ap()</code> o <code>explore_switch()</code> recursivo</small></span></summary><div class="body">
+<p><b>AP:</b> entra por SSH y lee serial y modelo. <b>Switch:</b> vuelve al paso 3 con profundidad +1, hasta <code>--max-depth</code>. Sin IP: queda con una nota.</p>
+<div class="weak"><b>Punto débil:</b> el recorrido es en profundidad, así que el <b>primer</b> equipo que ve a otro lo hace su padre. Si ese primer equipo lo vio por un reenvío de CDP, el error se arrastra.</div></div></details>
+</div>
+
+<div class="phase">Fase 2 · Reintentos de autenticación</div>
+<details class="E"><summary><span class="n">11</span><span class="t">Rondas de contraseñas alternativas<small><code>resolve_auth_failures()</code></small></span></summary><div class="body">
+<p>Lista todos los equipos que rechazaron la autenticación y pide la 2.ª contraseña (y la 3.ª) una vez por tipo de equipo. Los recuperados continúan su exploración.</p></div></details>
+
+<div class="phase">Fase 3 · Cierre</div>
+<details class="E"><summary><span class="n">12</span><span class="t">Limpiar y guardar<small><code>drop_redundant_platform()</code> + JSON</small></span></summary><div class="body">
+<p>Quita <code>platform</code> en APs y switches Juniper, y escribe el JSON con el árbol y el <code>auth_report</code>.</p></div></details>
+
+<div class="panel">
+<h2>Ejemplo del problema: S1 (Cisco) → S2 (Juniper) → S3 (Cisco)</h2>
+<svg viewBox="0 0 760 250" role="img" aria-label="S1 conectado a S2 conectado a S3; el CDP de S3 atraviesa S2">
+<rect class="box" x="30" y="95" width="130" height="60" rx="10"/><text x="95" y="122" text-anchor="middle" font-weight="700">S1 · Cisco</text><text x="95" y="140" text-anchor="middle">CDP + LLDP</text>
+<rect class="box" x="315" y="95" width="130" height="60" rx="10"/><text x="380" y="122" text-anchor="middle" font-weight="700">S2 · Juniper</text><text x="380" y="140" text-anchor="middle">solo LLDP</text>
+<rect class="box" x="600" y="95" width="130" height="60" rx="10"/><text x="665" y="122" text-anchor="middle" font-weight="700">S3 · Cisco</text><text x="665" y="140" text-anchor="middle">CDP + LLDP</text>
+<path class="lnk" d="M160 125H315M445 125H600"/>
+<path class="lldp" d="M160 108H315"/><text x="237" y="100" text-anchor="middle" fill="var(--b)">LLDP: S1 ve a S2</text>
+<path class="lldp" d="M445 108H600"/><text x="522" y="100" text-anchor="middle">LLDP: S2 ve a S3</text>
+<path class="cdp" d="M95 95C95 30 665 30 665 95"/><text x="380" y="48" text-anchor="middle" fill="var(--e)">CDP de S3 atraviesa S2 (Juniper lo reenvía) → S1 cree que S3 es su vecino</text>
+<text x="380" y="195" text-anchor="middle">Correcto: S1 → S2 → S3</text>
+<text x="380" y="215" text-anchor="middle" fill="var(--e)">Resultado actual del usuario: S3 aparece bajo S1</text>
+</svg>
+<p><b>Dónde puede estar fallando</b> (de más a menos probable; se confirma con el <code>show cdp neighbors detail</code> y <code>show lldp neighbors detail</code> de S1):</p>
+<ol>
+<li><b>S1 no tiene LLDP activo.</b> En Cisco viene apagado (<code>lldp run</code>). S1 solo ve a S3 por CDP y S2 es invisible: el paso 7 no tiene un vecino LLDP con el que comparar. El script ahora lo avisa.</li>
+<li><b>S2 y S3 aparecen en puertos distintos de S1</b> (por ejemplo, miembros de un port-channel): el paso 7 compara por nombre de puerto.</li>
+<li><b>S2 no anuncia IP de gestión</b> (caso confirmado): no se puede entrar a él; S3 se cuelga de S2 como relación inferida. S2 queda sin serial ni vecinos propios hasta que anuncie su IP.</li>
+<li><b>S3 sin LLDP</b>: S2 no lo ve, y S3 no aparece bajo S2.</li>
+</ol>
+</div>
+</main>
+<script>
+document.getElementById("open").onclick=function(){[].forEach.call(document.querySelectorAll("details"),function(d){d.open=true})};
+document.getElementById("close").onclick=function(){[].forEach.call(document.querySelectorAll("details"),function(d){d.open=false})};
+</script>
+</body>
+</html>

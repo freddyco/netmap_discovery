@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topología de red</title>
+<style>
+  :root { --bg:#f6f8fa; --panel:#ffffff; --fg:#1f2328; --muted:#6b7280; --line:#e5e7eb; --accent:#0969da; --btn:#f6f8fa; --btnb:#d0d7de;
+          --sw:#0969da; --ap:#1a7f37; --unk:#6e7781; --err:#cf222e; --link:#57606a; --hit:#fff3b0;
+          --key:#0550ae; --str:#0a7d3e; --num:#b35900; --bool:#8250df; --null:#8c959f; --hover:#f3f4f6; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0d1117; --panel:#161b22; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --accent:#58a6ff; --btn:#21262d; --btnb:#30363d;
+          --sw:#58a6ff; --ap:#3fb950; --unk:#8b949e; --err:#ff7b72; --link:#8b949e; --hit:#5c4b00;
+          --key:#79c0ff; --str:#7ee787; --num:#ffa657; --bool:#d2a8ff; --null:#8b949e; --hover:#161b22; } }
+  * { box-sizing:border-box; }
+  html,body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.4 system-ui,sans-serif; display:flex; flex-direction:column; }
+  header { background:var(--panel); border-bottom:1px solid var(--line); padding:8px 14px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  header h1 { font-size:15px; margin:0 10px 0 0; }
+  .tabs button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  input[type=search] { flex:1 1 200px; min-width:150px; padding:6px 10px; border:1px solid var(--btnb); border-radius:6px; background:var(--bg); color:var(--fg); font:inherit; }
+  button { background:var(--btn); color:var(--fg); border:1px solid var(--btnb); border-radius:6px; padding:5px 10px; font:12px system-ui,sans-serif; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  .legend { color:var(--muted); font-size:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-left:auto; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:4px; }
+  .legend u { display:inline-block; width:26px; border-top:2px solid var(--link); vertical-align:middle; margin-right:4px; }
+  .legend u.d { border-top-style:dashed; }
+  main { flex:1; min-height:0; display:flex; }
+  #view-topo { flex:1; display:flex; min-width:0; }
+  #canvas { flex:1; overflow:auto; cursor:grab; position:relative; }
+  #canvas.drag { cursor:grabbing; user-select:none; }
+  aside { width:340px; flex:none; background:var(--panel); border-left:1px solid var(--line); overflow:auto; padding:12px 14px; }
+  aside h2 { font-size:15px; margin:0 0 2px; word-break:break-all; }
+  aside .sub { color:var(--muted); font-size:12px; margin-bottom:10px; }
+  aside .acts { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .kv { display:grid; grid-template-columns:130px 1fr; gap:2px 8px; font:12px ui-monospace,Menlo,Consolas,monospace; }
+  .kv .k { color:var(--key); } .kv .v { cursor:copy; word-break:break-all; } .kv .v:hover { text-decoration:underline dotted; }
+  .hint { color:var(--muted); font-size:12px; }
+  /* diagrama */
+  .box rect.body { fill:var(--panel); stroke:var(--line); stroke-width:1.2; }
+  .box rect.head { stroke:none; }
+  .box.sw rect.head { fill:var(--sw); } .box.ap rect.head { fill:var(--ap); } .box.unk rect.head { fill:var(--unk); }
+  .box.sw rect.body { stroke:var(--sw); } .box.ap rect.body { stroke:var(--ap); } .box.unk rect.body { stroke:var(--unk); }
+  .box.err rect.body { stroke:var(--err); stroke-width:2; stroke-dasharray:5 3; }
+  .box { cursor:pointer; } .box:hover rect.body { stroke-width:2.4; }
+  .box.sel rect.body { stroke-width:3; filter:drop-shadow(0 0 4px var(--accent)); }
+  .box.dim { opacity:.25; } .box.hit rect.body { fill:var(--hit); }
+  .box text { fill:var(--fg); font:12px ui-monospace,Menlo,Consolas,monospace; }
+  .box text.t { font:600 13px system-ui,sans-serif; } .box text.h { fill:#fff; font:600 11px system-ui,sans-serif; } .box text.m { fill:var(--muted); font-size:11px; }
+  .box line.sep { stroke:var(--line); } .box circle.dot { fill:var(--panel); stroke:var(--link); stroke-width:2; } .box.sw circle.dot { stroke:var(--sw); } .box.ap circle.dot { stroke:var(--ap); }
+  .box text.ifc { font-size:11px; } .box text.ifc.sfp { fill:var(--num); font-weight:600; }
+  .lnk { fill:none; stroke:var(--link); stroke-width:1.6; } .lnk.d { stroke-dasharray:6 4; }
+  .lbl { font:11px ui-monospace,Menlo,Consolas,monospace; fill:var(--fg); paint-order:stroke; stroke:var(--bg); stroke-width:4px; stroke-linejoin:round; }
+  .lbl.sfp { fill:var(--num); font-weight:600; }
+  #view-json { flex:1; overflow:auto; display:none; }
+  .jbar { position:sticky; top:0; z-index:5; background:var(--panel); border-bottom:1px solid var(--line); padding:8px 14px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  #toast { position:fixed; right:16px; bottom:16px; background:var(--accent); color:#fff; padding:8px 14px; border-radius:6px; font:13px system-ui,sans-serif; opacity:0; transition:opacity .2s; pointer-events:none; }
+  #toast.on { opacity:1; }
+  .jwrap { font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  .jwrap #jtree { padding:8px 16px 40px; }
+  .row { display:flex; align-items:baseline; gap:6px; padding:1px 4px; border-radius:4px; white-space:pre-wrap; word-break:break-word; }
+  .row:hover { background:var(--hover); }
+  .tog { width:14px; flex:none; color:var(--muted); cursor:pointer; user-select:none; text-align:center; }
+  .k { color:var(--key); } .s { color:var(--str); } .n { color:var(--num); } .b { color:var(--bool); } .z { color:var(--null); font-style:italic; }
+  .v { cursor:copy; } .v:hover { text-decoration:underline dotted; }
+  .sum { color:var(--muted); } .title { font-weight:600; font-family:system-ui,sans-serif; }
+  .tag { font:11px system-ui,sans-serif; padding:0 6px; border:1px solid var(--btnb); border-radius:10px; color:var(--muted); margin-left:4px; }
+  .cp { margin-left:auto; opacity:0; padding:1px 8px; }
+  .row:hover .cp { opacity:1; }
+  .kids { margin-left:14px; padding-left:10px; border-left:1px solid var(--line); }
+  .hide { display:none; }
+  mark { background:var(--hit); color:inherit; border-radius:2px; }
+  #toast { position:fixed; right:16px; bottom:16px; background:var(--accent); color:#fff; padding:8px 14px; border-radius:6px; font:13px system-ui,sans-serif; opacity:0; transition:opacity .2s; pointer-events:none; }
+  #toast.on { opacity:1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Topología de red</h1>
+  <span class="tabs"><button id="tab-topo" class="on">Diagrama</button> <button id="tab-json">JSON</button></span>
+  <input id="q" type="search" placeholder="Buscar equipo (hostname, IP, serial, modelo...)">
+  <button id="zin" title="Acercar">＋</button><button id="zout" title="Alejar">－</button><button id="zfit">Ajustar</button>
+  <span class="legend"><span><i style="background:var(--sw)"></i>Switch</span><span><i style="background:var(--ap)"></i>AP</span><span><i style="background:var(--unk)"></i>Otro / sin datos</span>
+  <span><u></u>LLDP confirmado</span><span><u class="d"></u>solo CDP / inferido</span><span>Cada interfaz con vecino = una línea · ↑ Uplink = puerto hacia el equipo de arriba · [SFP]</span></span>
+</header>
+<main>
+  <div id="view-topo"><div id="canvas"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <aside id="detail"><p class="hint">Haz clic en un equipo para ver todos sus datos y copiarlos.<br><br>Arrastra el fondo para moverte; rueda del mouse para acercar o alejar.</p></aside></div>
+  <div id="view-json"><div class="jbar"><input id="jq" type="search" placeholder="Buscar en el JSON"><button id="jexpand">Expandir todo</button><button id="jcollapse">Colapsar todo</button><button id="jcopyall">Copiar todo</button><span id="jmeta" style="color:var(--muted);font-size:12px"></span></div>
+    <div class="jwrap"><div id="jtree"></div></div></div>
+</main>
+<div id="toast">Copiado</div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const toast = document.getElementById('toast');
+function copy(text) {
+  const done = () => { toast.classList.add('on'); setTimeout(() => toast.classList.remove('on'), 900); };
+  if (navigator.clipboard && window.isSecureContext !== false) navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+  else fallback(text, done);
+}
+function fallback(text, cb) { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); cb(); } catch (e) {} t.remove(); }
+const pretty = v => JSON.stringify(v, null, 2);
+const isObj = v => v !== null && typeof v === 'object';
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ================= Diagrama ================= */
+const BASEW = 430, CHAR = 6.8, GAPX = 180, GAPY = 26, HEAD = 24, NAMEH = 26, FROW = 16, IROW = 18, NS = 'http://www.w3.org/2000/svg';
+const SHORT = [[/^Ten-GigabitEthernet/i, 'XGE'], [/^TenGigabitEthernet/i, 'Te'], [/^TwentyFiveGigE/i, 'Twe'], [/^FortyGigabitEthernet|^FortyGigE/i, 'Fo'], [/^HundredGigE/i, 'Hu'],
+  [/^XGigabitEthernet/i, 'XGE'], [/^MultiGigabitEthernet/i, 'MGE'], [/^GigabitEthernet/i, 'Gi'], [/^FastEthernet/i, 'Fa'], [/^Port-channel/i, 'Po'], [/^Bridge-Aggregation/i, 'BAGG']];
+const sh = name => { name = String(name ?? ''); for (const [re, ab] of SHORT) if (re.test(name)) return name.replace(re, ab); return name; };   // nombre de interfaz unificado (abreviado)
+const natural = (a, b) => String(a || '').localeCompare(String(b || ''), undefined, { numeric: true });
+const splitv = (v, n) => { const a = String(v || '').split(',').map(x => x.trim()); return Array.from({ length: n }, (_, i) => (a[i] && a[i] !== '-') ? a[i] : null); };   // un valor por puerto ('-' = sin SFP)
+function mk(dev, link) {
+  const kids = [];
+  (dev.neighbors || []).forEach(n => {
+    const ifaces = String(n.interface || '').split(',').map(x => x.trim()).filter(Boolean);   // EtherChannel: 'Gi1/0/23, Gi1/0/24' -> una línea por puerto físico
+    kids.push({ d: n.neighbor_device, link: { ifaces, iface: ifaces[0] || '', sfps: splitv(n.interface_sfp_type, ifaces.length), sfpModels: splitv(n.interface_sfp_model, ifaces.length), poes: splitv(n.interface_poe_w, ifaces.length), sfp: n.interface_sfp_type, sfpModel: n.interface_sfp_model, by: n.discovered_by, conf: n.location_confirmed }, kids: [] });
+  });
+  kids.sort((x, y) => natural(x.link.iface, y.link.iface));
+  kids.forEach(k => { k.kids = mk(k.d, k.link).kids; });
+  return { d: dev, link, kids };
+}
+const rootDev = DATA.device_root; rootDev.__root = true;
+const T = mk(rootDev, null);
+
+function fieldsOf(n) {                     // solo los campos que existen en el JSON (si no hay valor, no se dibuja la fila)
+  const d = n.d, l = n.link, f = [];
+  const add = (label, v) => { if (v !== undefined && v !== null && v !== '') f.push([label, v]); };
+  add('Modelo', d.model);
+  add('Serial', d.serial_number);
+  add('Versión SW', d.software_version);
+  add('IP gestión', d.management_ip);
+  if (d.poe_budget_w != null) add('Power Budget', d.poe_budget_w + ' W');
+  if (d.poe_used_w != null) add('PoE utilizado', d.poe_used_w + ' W');
+  if (d.poe_available_w != null) add('PoE disponible', d.poe_available_w + ' W');
+  if (d.platform && d.platform !== d.model) add('Plataforma', d.platform);
+  if (l && l.by) add('Descubierto por', l.by + (l.conf === true ? ' (LLDP confirmado)' : l.conf === false ? ' (sin confirmar)' : ''));
+  add('Credencial', d.auth_profile);
+  add('Origen vecinos', d.neighbors_source);
+  if (d.error) add('⚠ Error', d.error); else if (d.explored === false) add('⚠ Estado', 'sin explorar (límite de profundidad)');
+  add('Nota', d.note);
+  return f;
+}
+const colW = [], colX = [];
+function layoutBox(n, depth) {
+  n.fields = fieldsOf(n);
+  n.ups = n.link ? String(n.d.port_id || '').split(',').map(x => x.trim()).filter(Boolean) : [];   // puertos físicos de ESTE equipo hacia el de arriba (EtherChannel = varios)
+  n.upRow = n.ups.length ? 1 : 0;
+  n.ifRows = [];
+  n.portless = n.kids.filter(k => !k.link.ifaces.length);     // detrás de una antena P2P: el puerto de salida no está determinado, no se dibuja fila de puerto
+  n.kids.forEach(k => k.link.ifaces.forEach((name, i) => n.ifRows.push({ kid: k, name, main: true, idx: i, sfp: k.link.sfps[i], sfpModel: k.link.sfpModels[i], poe: k.link.poes[i] })));
+  n.hasPoe = n.ifRows.some(r => r.poe != null);
+  const nm = n.d.hostname || n.d.device_id || n.d.management_ip || '?';
+  let need = 20 + nm.length * 7.6;
+  n.ifRows.forEach(r => { const l = r.kid.link; const left = sh(r.name).length + (r.sfp ? r.sfp.length + 4 : 0) + (r.sfpModel ? r.sfpModel.length + 2 : 0);
+    need = Math.max(need, 10 + left * CHAR + (n.hasPoe ? 70 : 0) + 30 + (2 + (r.kid.d.hostname || r.kid.d.device_id || '').length) * CHAR + 14); });
+  colW[depth] = Math.max(colW[depth] || BASEW, need);
+  n.boxH = HEAD + NAMEH + n.fields.length * FROW + (n.upRow ? n.ups.length * IROW + 6 : 0) + (n.ifRows.length ? 22 + n.ifRows.length * IROW + 6 : 0) + 10;
+}
+function measure(n, depth) {
+  layoutBox(n, depth); n.kids.forEach(k => measure(k, depth + 1));
+  const ch = n.kids.reduce((a, k) => a + k.sh, 0) + GAPY * Math.max(0, n.kids.length - 1);
+  n.sh = Math.max(n.boxH, ch); n.chH = ch;
+}
+let maxDepth = 0;
+function place(n, x, top, depth) {
+  maxDepth = Math.max(maxDepth, depth);
+  n.x = colX[depth]; n.W = colW[depth]; n.y = top + (n.sh - n.boxH) / 2;
+  let y = top + (n.sh - n.chH) / 2;
+  n.kids.forEach(k => { place(k, 0, y, depth + 1); y += k.sh + GAPY; });
+}
+measure(T, 0); colX[0] = 20; colW.forEach((w, d) => { colX[d + 1] = colX[d] + w + GAPX; });
+place(T, 20, 20, 0);
+
+const svg = document.getElementById('svg');
+const all = [];
+function e(tag, attrs, parent, text) { const x = document.createElementNS(NS, tag); for (const k in attrs) x.setAttribute(k, attrs[k]); if (text !== undefined) x.textContent = text; (parent || svg).appendChild(x); return x; }
+const fit = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+const kind = d => d.device_type === 'switch' || d.__root ? 'sw' : d.device_type === 'ap' ? 'ap' : 'unk';
+
+function drawBox(n) {
+  const d = n.d, name = d.hostname || d.device_id || d.management_ip || '?';
+  const cls = 'box ' + kind(d) + (d.error || d.explored === false ? ' err' : '');
+  const g = e('g', { class: cls, transform: `translate(${n.x},${n.y})` });
+  e('rect', { class: 'body', width: n.W, height: n.boxH, rx: 8 }, g); e('rect', { class: 'head', width: n.W, height: HEAD, rx: 8 }, g); e('rect', { class: 'head', y: 12, width: n.W, height: 12 }, g);
+  e('text', { class: 'h', x: 10, y: 16 }, g, (d.__root ? 'SWITCH RAÍZ' : (d.device_type || 'equipo').toUpperCase()) + (d.vendor ? ' · ' + d.vendor.toUpperCase() : ''));
+  e('text', { class: 't', x: 10, y: HEAD + 18 }, g, name);
+  let y = HEAD + NAMEH + 12;
+  n.fields.forEach(([k, v]) => { e('text', { class: 'm', x: 10, y }, g, k); e('text', { x: 118, y }, g, fit(v, Math.floor((n.W - 128) / CHAR))).appendChild(document.createElementNS(NS, 'title')).textContent = v; y += FROW; });
+  n.rowY = {};
+  if (n.upRow) {                                              // puerto de este equipo hacia el de arriba
+    y += 4; e('line', { class: 'sep', x1: 8, x2: n.W - 8, y1: y - 12, y2: y - 12 }, g);
+    n.upYs = [];
+    n.ups.forEach((port, i) => {
+      const sfpm = splitv(d.port_sfp_model, n.ups.length)[i];
+      e('text', { class: 'm', x: 10, y }, g, i === 0 ? '↑ Uplink' : '');
+      const t = e('text', { class: 'ifc', x: 118, y }, g, fit(sh(port) + (sfpm ? '   SFP: ' + sfpm : ''), Math.floor((n.W - 128) / CHAR)));
+      e('title', {}, t, port + (sfpm ? ' · SFP ' + sfpm : ''));
+      n.upYs.push(y - 4); e('circle', { class: 'dot', cx: 0, cy: y - 4, r: 4.5 }, g);
+      y += IROW;
+    });
+    n.upY = n.upYs[0]; y += 2;
+  }
+  if (n.ifRows.length) {
+    y += 4; e('line', { class: 'sep', x1: 8, x2: n.W - 8, y1: y - 10, y2: y - 10 }, g);
+    e('text', { class: 'm', x: 10, y: y + 2 }, g, 'Interfaces con vecino (' + n.ifRows.length + ')');
+    const poeX = n.W - 12 - Math.max(...n.ifRows.map(r => (2 + (r.kid.d.hostname || r.kid.d.device_id || '').length) * CHAR)) - 16;   // a la izquierda del nombre más largo
+    if (n.hasPoe) e('text', { class: 'm', x: poeX, y: y + 2, 'text-anchor': 'end' }, g, 'PoE (W)');   // columna: consumo de cada AP
+    y += 18;
+    n.ifRows.forEach(r => {
+      if (r.poe != null) e('text', { class: 'ifc', x: poeX, y, 'text-anchor': 'end' }, g, r.poe + ' W');
+      const label = sh(r.name) + (r.sfp ? '  [' + r.sfp + ']' : '') + (r.sfpModel ? '  ' + r.sfpModel : '');
+      const t = e('text', { class: 'ifc' + (r.sfp ? ' sfp' : ''), x: 10, y }, g, label);
+      e('title', {}, t, r.name + (r.sfp ? ' · SFP ' + r.sfp : '') + (r.sfpModel ? ' · ' + r.sfpModel : '') + ' → ' + (r.kid.d.hostname || r.kid.d.device_id));
+      e('text', { class: 'm', x: n.W - 12, y, 'text-anchor': 'end' }, g, '→ ' + (r.kid.d.hostname || r.kid.d.device_id || ''));
+      r.y = y - 4; e('circle', { class: 'dot', cx: n.W, cy: r.y, r: 4.5 }, g);
+      y += IROW;
+    });
+  }
+  if (n.portless.length) { n.portY = n.boxH / 2; e('circle', { class: 'dot', cx: n.W, cy: n.portY, r: 4.5 }, g); }
+  e('title', {}, g, name);
+  g.addEventListener('click', ev => { ev.stopPropagation(); select(n); });
+  n.g = g; all.push(n);
+}
+const linkLayer = e('g', {});
+function drawLinks(n) {
+  const seen = new Map();                      // varias líneas hacia el mismo vecino (LACP): etiquetas escalonadas
+  n.ifRows.forEach(r => {
+    const k = r.kid, x1 = n.x + n.W, y1 = n.y + r.y, x2 = k.x, y2 = k.y + (k.upYs && k.upYs.length ? k.upYs[Math.min(r.idx, k.upYs.length - 1)] : 20), mx = (x1 + x2) / 2;
+    const dashed = k.link.conf === false;
+    const p = e('path', { class: 'lnk' + (dashed ? ' d' : ''), d: `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}` }, linkLayer);
+    const idx = seen.get(r.kid) || 0; seen.set(r.kid, idx + 1);
+    const lt = e('text', { class: 'lbl' + (r.sfp ? ' sfp' : ''), x: x2 - 10, y: y2 - 6 - (k.upYs && idx < k.upYs.length ? 0 : (idx - (k.upYs ? k.upYs.length : 0) + 1) * 13), 'text-anchor': 'end' }, linkLayer,
+      sh(r.name) + (r.sfp ? ' [' + r.sfp + ']' : ''));   // interfaz del equipo de origen, sobre la línea de entrada
+    e('title', {}, lt, `${n.d.hostname || n.d.device_id}: ${r.name}` + (r.sfpModel ? ' · SFP ' + r.sfpModel : ''));
+    e('title', {}, p, `${n.d.hostname || n.d.device_id}  ${sh(r.name)}  ⇄  ${k.d.hostname || k.d.device_id}  ${sh(k.d.port_id || '')}`);
+  });
+  n.portless.forEach(k => {                    // sin interfaz de origen: línea desde el borde de la caja, sin etiqueta de puerto
+    const x1 = n.x + n.W, y1 = n.y + n.portY, x2 = k.x, y2 = k.y + (k.upYs && k.upYs.length ? k.upYs[0] : 20), mx = (x1 + x2) / 2;
+    const p = e('path', { class: 'lnk d', d: `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}` }, linkLayer);
+    e('title', {}, p, `${n.d.hostname || n.d.device_id}  ⇄  ${k.d.hostname || k.d.device_id}  ${sh(k.d.port_id || '')}  (puerto de salida no determinado)`);
+  });
+  n.kids.forEach(drawLinks);
+}
+function walk(n, f) { f(n); n.kids.forEach(k => walk(k, f)); }
+walk(T, drawBox); drawLinks(T);
+all.forEach(n => svg.appendChild(n.g));                        // cajas por encima de las líneas
+const totalW = colX[maxDepth] + colW[maxDepth] + 20, totalH = T.sh + 40;
+svg.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
+
+let zoom = 1;
+function applyZoom() { svg.setAttribute('width', Math.round(totalW * zoom)); svg.setAttribute('height', Math.round(totalH * zoom)); }
+const canvas = document.getElementById('canvas');
+function fitZoom() { zoom = Math.min(1, (canvas.clientWidth - 8) / totalW, (canvas.clientHeight - 8) / totalH); zoom = Math.max(zoom, 0.15); applyZoom(); canvas.scrollTo(0, 0); }
+document.getElementById('zin').onclick = () => { zoom = Math.min(2.5, zoom * 1.2); applyZoom(); };
+document.getElementById('zout').onclick = () => { zoom = Math.max(0.1, zoom / 1.2); applyZoom(); };
+document.getElementById('zfit').onclick = fitZoom;
+function zoomAt(factor, cx, cy) {            // zoom manteniendo fijo el punto bajo el cursor
+  const old = zoom, nz = Math.min(2.5, Math.max(0.1, old * factor));
+  if (nz === old) return;
+  const px = (canvas.scrollLeft + cx) / old, py = (canvas.scrollTop + cy) / old;   // punto del diagrama bajo el cursor
+  zoom = nz; applyZoom();
+  canvas.scrollLeft = px * nz - cx; canvas.scrollTop = py * nz - cy;
+}
+canvas.addEventListener('wheel', ev => {      // la rueda hace zoom (acercar = rueda hacia arriba)
+  ev.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  zoomAt(ev.deltaY < 0 ? 1.12 : 1 / 1.12, ev.clientX - r.left, ev.clientY - r.top);
+}, { passive: false });
+let drag = null;
+canvas.addEventListener('mousedown', ev => { if (ev.target.closest('.box')) return; drag = { x: ev.clientX, y: ev.clientY, sl: canvas.scrollLeft, st: canvas.scrollTop }; canvas.classList.add('drag'); });
+window.addEventListener('mousemove', ev => { if (drag) { canvas.scrollLeft = drag.sl - (ev.clientX - drag.x); canvas.scrollTop = drag.st - (ev.clientY - drag.y); } });
+window.addEventListener('mouseup', () => { drag = null; canvas.classList.remove('drag'); });
+
+const detail = document.getElementById('detail');
+function select(n) {
+  all.forEach(a => a.g.classList.toggle('sel', a === n));
+  const d = n.d, name = d.hostname || d.device_id || d.management_ip, l = n.link;
+  const own = {}; for (const k in d) if (k !== 'neighbors' && !k.startsWith('__')) own[k] = d[k];
+  const link = l ? { 'puerto en el equipo de arriba': l.ifaces.length ? l.ifaces.join(', ') : 'no determinado (detrás de una antena P2P)', 'SFP en ese puerto': [l.sfp, l.sfpModel].filter(Boolean).join(' · ') || null, 'descubierto por': l.by, 'ubicación confirmada (LLDP)': l.conf } : null;
+  const kv = o => Object.entries(o).map(([k, v]) => `<div class="k">${esc(k)}</div><div class="v" data-v="${esc(v === null ? 'null' : typeof v === 'object' ? JSON.stringify(v) : v)}">${esc(v === null ? 'null' : typeof v === 'object' ? JSON.stringify(v) : v)}</div>`).join('');
+  detail.innerHTML = `<h2>${esc(name)}</h2><div class="sub">${esc(d.__root ? 'switch raíz' : d.device_type || '')} · ${esc(d.vendor || '')} · ${n.kids.length} vecino(s) directo(s)</div>
+    <div class="acts"><button id="c1">Copiar equipo (JSON)</button><button id="c2">Copiar con sus vecinos</button></div>
+    ${link ? '<div class="kv" style="margin-bottom:10px">' + kv(link) + '</div>' : ''}<div class="kv">${kv(own)}</div>
+    <p class="hint">Clic en un valor para copiarlo.</p>`;
+  const clean = o => JSON.parse(JSON.stringify(o, (k, v) => k.startsWith('__') ? undefined : v));
+  document.getElementById('c1').onclick = () => copy(pretty(own));
+  document.getElementById('c2').onclick = () => copy(pretty(clean(d)));
+  detail.querySelectorAll('.v').forEach(x => x.onclick = () => copy(x.dataset.v));
+}
+document.getElementById('q').addEventListener('input', ev => {
+  const s = ev.target.value.trim().toLowerCase(); let first = null;
+  all.forEach(n => {
+    const txt = [n.d.hostname, n.d.device_id, n.d.management_ip, n.d.serial_number, n.d.model, n.d.vendor, n.d.port_id].join(' ').toLowerCase();
+    const hit = !!s && txt.includes(s); n.g.classList.toggle('hit', hit); n.g.classList.toggle('dim', !!s && !hit);
+    if (hit && !first) first = n;
+  });
+  if (first) canvas.scrollTo({ left: (first.x - 40) * zoom, top: (first.y - 40) * zoom, behavior: 'smooth' });
+});
+svg.addEventListener('click', () => { all.forEach(a => a.g.classList.remove('sel')); });
+fitZoom(); window.addEventListener('resize', () => {});
+
+/* ================= Pestañas ================= */
+const tabs = { topo: ['tab-topo', 'view-topo', 'flex'], json: ['tab-json', 'view-json', 'block'] };
+function show(which) {
+  for (const [k, [b, v, disp]] of Object.entries(tabs)) { document.getElementById(b).classList.toggle('on', k === which); document.getElementById(v).style.display = k === which ? disp : 'none'; }
+  document.getElementById('q').style.display = which === 'topo' ? '' : 'none';
+  ['zin', 'zout', 'zfit'].forEach(i => document.getElementById(i).style.display = which === 'topo' ? '' : 'none');
+  if (which === 'topo') fitZoom();
+}
+document.getElementById('tab-topo').onclick = () => show('topo');
+document.getElementById('tab-json').onclick = () => show('json');
+
+/* ================= Árbol JSON ================= */
+const tree = document.getElementById('jtree');
+const nodes = [];   // {el, kids, tog, text, own, container, depth, isDevice}
+
+function deviceTitle(d) {
+  const name = d.hostname || d.device_id || d.management_ip || '?';
+  const bits = [d.device_type, [d.vendor, d.model].filter(Boolean).join(' '), d.management_ip].filter(Boolean);
+  return [name, bits.join(' · ')];
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+function build(key, val, depth, parentEl) {
+  const wrap = el('div');
+  const row = el('div', 'row');
+  const rec = { key, el: wrap, row, depth, text: '', container: isObj(val), kids: null, tog: null, labels: [] };
+  wrap.appendChild(row);
+  if (rec.container) {
+    const tog = el('span', 'tog', '▾'); row.appendChild(tog); rec.tog = tog;
+    if (key !== null) { const k = el('span', 'k', String(key)); row.appendChild(k); rec.labels.push(k); row.appendChild(el('span', 'sum', ':')); }
+    const arr = Array.isArray(val);
+    const dev = !arr && (val.neighbor_device || (val.management_ip && (val.hostname || val.vendor)));
+    const d = val.neighbor_device || (dev ? val : null);
+    if (d && (key === 'device_root' || !isNaN(key))) {
+      const [name, rest] = deviceTitle(d);
+      const t = el('span', 'title', name); row.appendChild(t); rec.labels.push(t);
+      if (val.interface) row.appendChild(el('span', 'tag', 'puerto ' + val.interface));
+      if (rest) row.appendChild(el('span', 'sum', ' ' + rest));
+      rec.isDevice = true;
+    } else {
+      row.appendChild(el('span', 'sum', arr ? '[' + val.length + ']' : '{' + Object.keys(val).length + '}'));
+    }
+    const cp = el('button', 'cp', 'Copiar'); cp.title = 'Copiar este bloque como JSON';
+    cp.onclick = e => { e.stopPropagation(); copy(pretty(val)); }; row.appendChild(cp);
+    const kids = el('div', 'kids'); wrap.appendChild(kids); rec.kids = kids;
+    tog.onclick = row.ondblclick = () => setOpen(rec, kids.classList.contains('hide'));
+    for (const [k, v] of Object.entries(val)) build(k, v, depth + 1, kids);
+  } else {
+    row.appendChild(el('span', 'tog', ''));
+    const k = el('span', 'k', String(key)); row.appendChild(k); rec.labels.push(k);
+    row.appendChild(el('span', 'sum', ':'));
+    const cls = val === null ? 'z' : typeof val === 'string' ? 's' : typeof val === 'number' ? 'n' : 'b';
+    const v = el('span', 'v ' + cls, val === null ? 'null' : typeof val === 'string' ? JSON.stringify(val) : String(val));
+    v.title = 'Clic para copiar el valor'; v.onclick = () => copy(val === null ? 'null' : String(val)); row.appendChild(v);
+    rec.labels.push(v);
+    rec.own = (String(key) + ' ' + String(val)).toLowerCase();
+  }
+  rec.text = rec.container ? JSON.stringify(val).toLowerCase() : rec.own;
+  parentEl.appendChild(wrap); nodes.push(rec);
+  return rec;
+}
+function setOpen(rec, open) { if (!rec.kids) return; rec.kids.classList.toggle('hide', !open); rec.tog.textContent = open ? '▾' : '▸'; }
+
+const root = el('div'); tree.appendChild(root);
+for (const [k, v] of Object.entries(DATA)) build(k, v, 0, root);
+const meta = DATA.collected_at ? 'Recolectado: ' + DATA.collected_at : '';
+document.getElementById('jmeta').textContent = meta + (meta ? ' · ' : '') + 'Clic en un valor = copiar valor · botón Copiar = copiar el bloque (equipo o campo) · doble clic en una fila = abrir/cerrar';
+
+function showLevel(maxDepth) {   // abre solo los contenedores de profundidad < maxDepth
+  nodes.forEach(n => { if (n.container) setOpen(n, n.depth < maxDepth || n.key === 'neighbor_device'); });
+}
+function reveal() { nodes.forEach(n => { n.el.classList.remove('hide'); n.labels.forEach(l => l.innerHTML = l.textContent.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))); }); }
+document.getElementById('jexpand').onclick = () => nodes.forEach(n => n.container && setOpen(n, true));
+document.getElementById('jcollapse').onclick = () => { showLevel(1); };
+document.getElementById('jcopyall').onclick = () => copy(pretty(DATA));
+
+const q = document.getElementById('jq');
+q.addEventListener('input', () => {
+  const s = q.value.trim().toLowerCase();
+  reveal();
+  if (!s) { showLevel(3); return; }
+  nodes.forEach(n => n.el.classList.toggle('hide', !n.text.includes(s)));
+  nodes.forEach(n => {
+    if (n.container && n.text.includes(s)) setOpen(n, true);
+    if (!n.container && n.own.includes(s)) n.labels.forEach(l => { const t = l.textContent, i = t.toLowerCase().indexOf(s); if (i >= 0) l.innerHTML = esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + s.length)) + '</mark>' + esc(t.slice(i + s.length)); });
+  });
+});
+showLevel(3);
+
+</script>
+</body>
+</html>

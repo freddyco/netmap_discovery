@@ -1,0 +1,281 @@
+------------------------------------------------
+Chassis id: 10.202.10.17
+Port id: aabb.0011.3863
+Port Description: WAN PORT
+System Name: SIP-T31G
+
+System Description: 
+124.86.0.110
+
+Time remaining: 139 seconds
+System Capabilities: B,T
+Enabled Capabilities: B,T
+Management Addresses - not advertised
+Auto Negotiation - supported, enabled
+Physical media capabilities:
+    1000baseT(FD)
+    100base-TX(FD)
+    100base-TX(HD)
+    10base-T(FD)
+    10base-T(HD)
+Media Attachment Unit type: 16
+Vlan ID: - not advertised
+
+MED Information:
+
+    MED Codes:
+          (NP) Network Policy, (LI) Location Identification
+          (PS) Power Source Entity, (PD) Power Device
+          (IN) Inventory
+
+    H/W revision: 123.0.1.32.2.0.0
+    F/W revision: 124.86.0.110
+    S/W revision: 124.86.0.110
+    Serial number: aabb00113863
+    Manufacturer: Yealink
+    Model: T31
+    Capabilities: NP, PD, IN
+    Device type: Endpoint Class III
+    Network Policy(Voice): VLAN 3003, tagged, Layer-2 priority: 5, DSCP: 46
+    Network Policy(Voice Signal): VLAN 0, untagged, Layer-2 priority: 0, DSCP: 26
+    PD device, Power source: PSE, Power Priority: High, Wattage: 3.8
+    Location - not advertised
+
+------------------------------------------------
+Chassis id: aabb.0022.0001
+Port id: eth0
+Port Description - not advertised
+System Name - not advertised
+System Description - not advertised
+
+Time remaining: 225 seconds
+System Capabilities - not advertised
+Enabled Capabilities - not advertised
+Management Addresses - not advertised
+Auto Negotiation - not supported
+Physical media capabilities - not advertised
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+
+------------------------------------------------
+Chassis id: 10.202.10.16
+Port id: aabb.0011.412a
+Port Description: WAN PORT
+System Name: SIP-T31G
+
+System Description: 
+124.86.0.110
+
+Time remaining: 142 seconds
+System Capabilities: B,T
+Enabled Capabilities: B,T
+Management Addresses - not advertised
+Auto Negotiation - supported, enabled
+Physical media capabilities:
+    1000baseT(FD)
+    100base-TX(FD)
+    100base-TX(HD)
+    10base-T(FD)
+    10base-T(HD)
+Media Attachment Unit type: 16
+Vlan ID: - not advertised
+
+MED Information:
+
+    MED Codes:
+          (NP) Network Policy, (LI) Location Identification
+          (PS) Power Source Entity, (PD) Power Device
+          (IN) Inventory
+
+    H/W revision: 123.0.1.32.2.0.0
+    F/W revision: 124.86.0.110
+    S/W revision: 124.86.0.110
+    Serial number: aabb0011412a
+    Manufacturer: Yealink
+    Model: T31
+    Capabilities: NP, PD, IN
+    Device type: Endpoint Class III
+    Network Policy(Voice): VLAN 3003, tagged, Layer-2 priority: 5, DSCP: 46
+    Network Policy(Voice Signal): VLAN 0, untagged, Layer-2 priority: 0, DSCP: 26
+    PD device, Power source: PSE, Power Priority: High, Wattage: 3.8
+    Location - not advertised
+
+------------------------------------------------
+Chassis id: aabb.0033.0001
+Port id: Gi0
+Port Description: GigabitEthernet0
+System Name: AP-LAB-02
+
+System Description: 
+Cisco AP Software, ap1g4-k9w8 Version: 8.10.185.0
+Technical Support: http://www.cisco.com/techsupport
+Copyright (c) 1986-2023 by Cisco Systems, Inc.
+Compiled Fri Mar 24 00:19:50 PDT 2023 by aut
+
+Time remaining: 108 seconds
+System Capabilities: B
+Enabled Capabilities: B
+Management Addresses:
+    IP: 10.201.0.109
+Auto Negotiation - supported, enabled
+Physical media capabilities:
+    1000baseT(FD)
+    1000baseT(HD)
+    100base-TX(FD)
+    100base-TX(HD)
+    10base-T(FD)
+    10base-T(HD)
+Media Attachment Unit type: 30
+Vlan ID: - not advertised
+
+------------------------------------------------
+Chassis id: 10.202.10.14
+Port id: aabb.0011.45c1
+Port Description: WAN PORT
+System Name: SIP-T31G
+
+System Description: 
+124.86.0.110
+
+Time remaining: 127 seconds
+System Capabilities: B,T
+Enabled Capabilities: B,T
+Management Addresses - not advertised
+Auto Negotiation - supported, enabled
+Physical media capabilities:
+    1000baseT(FD)
+    100base-TX(FD)
+    100base-TX(HD)
+    10base-T(FD)
+    10base-T(HD)
+Media Attachment Unit type: 16
+Vlan ID: - not advertised
+
+MED Information:
+
+    MED Codes:
+          (NP) Network Policy, (LI) Location Identification
+          (PS) Power Source Entity, (PD) Power Device
+          (IN) Inventory
+
+    H/W revision: 123.0.1.32.2.0.0
+    F/W revision: 124.86.0.110
+    S/W revision: 124.86.0.110
+    Serial number: aabb001145c1
+    Manufacturer: Yealink
+    Model: T31
+    Capabilities: NP, PD, IN
+    Device type: Endpoint Class III
+    Network Policy(Voice): VLAN 3003, tagged, Layer-2 priority: 5, DSCP: 46
+    Network Policy(Voice Signal): VLAN 0, untagged, Layer-2 priority: 0, DSCP: 26
+    PD device, Power source: PSE, Power Priority: High, Wattage: 3.8
+    Location - not advertised
+
+------------------------------------------------
+Chassis id: 10.202.10.19
+Port id: aabb.0011.45ea
+Port Description: WAN PORT
+System Name: SIP-T31G
+
+System Description: 
+124.86.0.110
+
+Time remaining: 125 seconds
+System Capabilities: B,T
+Enabled Capabilities: B,T
+Management Addresses - not advertised
+Auto Negotiation - supported, enabled
+Physical media capabilities:
+    1000baseT(FD)
+    100base-TX(FD)
+    100base-TX(HD)
+    10base-T(FD)
+    10base-T(HD)
+Media Attachment Unit type: 16
+Vlan ID: - not advertised
+
+MED Information:
+
+    MED Codes:
+          (NP) Network Policy, (LI) Location Identification
+          (PS) Power Source Entity, (PD) Power Device
+          (IN) Inventory
+
+    H/W revision: 123.0.1.32.2.0.0
+    F/W revision: 124.86.0.110
+    S/W revision: 124.86.0.110
+    Serial number: aabb001145ea
+    Manufacturer: Yealink
+    Model: T31
+    Capabilities: NP, PD, IN
+    Device type: Endpoint Class III
+    Network Policy(Voice): VLAN 3003, tagged, Layer-2 priority: 5, DSCP: 46
+    Network Policy(Voice Signal): VLAN 0, untagged, Layer-2 priority: 0, DSCP: 26
+    PD device, Power source: PSE, Power Priority: High, Wattage: 3.8
+    Location - not advertised
+
+------------------------------------------------
+Chassis id: aabb.0044.0001
+Port id: aabb.0044.0001
+Port Description - not advertised
+System Name - not advertised
+System Description - not advertised
+
+Time remaining: 2857 seconds
+System Capabilities - not advertised
+Enabled Capabilities - not advertised
+Management Addresses - not advertised
+Auto Negotiation - supported, enabled
+Physical media capabilities:
+    1000baseT(FD)
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+
+MED Information:
+
+    MED Codes:
+          (NP) Network Policy, (LI) Location Identification
+          (PS) Power Source Entity, (PD) Power Device
+          (IN) Inventory
+
+    Inventory information - not advertised
+    Capabilities: 
+    Device type: Endpoint Class I
+    Network Policies - not advertised
+    Power requirements - not advertised
+    Location - not advertised
+
+------------------------------------------------
+Chassis id: DESKTOP-TEST01
+Port id: aabb.0055.0001
+Port Description - not advertised
+System Name - not advertised
+System Description - not advertised
+
+Time remaining: 3090 seconds
+System Capabilities - not advertised
+Enabled Capabilities - not advertised
+Management Addresses - not advertised
+Auto Negotiation - supported, enabled
+Physical media capabilities:
+    1000baseT(FD)
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+
+MED Information:
+
+    MED Codes:
+          (NP) Network Policy, (LI) Location Identification
+          (PS) Power Source Entity, (PD) Power Device
+          (IN) Inventory
+
+    Inventory information - not advertised
+    Capabilities: 
+    Device type: Endpoint Class I
+    Network Policies - not advertised
+    Power requirements - not advertised
+    Location - not advertised
+
+
+Total entries displayed: 8
+
